@@ -68,6 +68,8 @@ defmodule VibeflowWeb.Router do
     get "/waves/:username", WaveController, :show_user_waves
     get "/currents", CurrentController, :index
     get "/currents/:uuid", CurrentController, :show
+    get "/site/theme", AdminController, :theme
+    get "/stats/brief", AdminController, :stats_brief
 
     # Drifts
     get "/drifts", DriftController, :index
@@ -128,6 +130,7 @@ defmodule VibeflowWeb.Router do
     post "/chat/conversations/:uuid/read", ChatController, :mark_read
     post "/chat/conversations/:uuid/reveal-bottle", ChatController, :reveal_bottle
     get "/chat/unread-count", ChatController, :unread_count
+    put "/admin/halloween-theme", AdminController, :halloween_theme
 
     post "/waves", WaveController, :create
     post "/waves/:uuid/view", WaveController, :mark_viewed

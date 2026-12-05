@@ -72,7 +72,12 @@ defmodule VibeflowWeb.Endpoint do
     "https://vibeflow.gigalixirapp.com",
     "http://localhost:3000",
     ~r"^https://[\w-]+\.vercel\.app$"
-  ]
+  ],
+    methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS", "HEAD"],
+    headers: ["content-type", "authorization", "accept", "x-requested-with"],
+    expose: ["*"],
+    credentials: true,
+    max_age: 86400
 
   # Serve uploaded files from priv/static/uploads
   plug Plug.Static,

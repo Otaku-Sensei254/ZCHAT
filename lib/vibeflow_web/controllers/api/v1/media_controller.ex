@@ -15,23 +15,39 @@ defmodule VibeflowWeb.Api.V1.MediaController do
     {:ok, binary, conn} =
       Plug.Conn.read_body(conn, length: 100_000_000, read_length: 1_000_000)
 
-    with :ok <- File.write(temp_path, binary),
-         {:ok, media} <-
-           UploadCloudinary.upload_file(
-             temp_path,
-             upload_kind_for(content_type),
-             filename: filename,
-             content_type: content_type
-           ) do
-      File.rm(temp_path)
-      json(conn, %{data: %{url: media.url, resource_type: media.resource_type}})
-    else
-      {:error, reason} ->
+    case UploadCloudinary.upload_file(temp_path, upload_kind_for(content_type), filename: filename, content_type: content_type) do
+      {:ok, media} ->
         File.rm(temp_path)
+        json(conn, %{data: %{url: media.url, resource_type: media.resource_type}})
 
-        conn
-        |> put_status(:unprocessable_entity)
-        |> json(%{error: "Upload failed", reason: inspect(reason)})
+      {:error, reason} ->
+        case save_local(temp_path, binary, content_type) do
+          {:ok, url} ->
+            File.rm(temp_path)
+            json(conn, %{data: %{url: url, resource_type: "local"}})
+
+          {:error, save_reason} ->
+            File.rm(temp_path)
+            conn
+            |> put_status(:unprocessable_entity)
+            |> json(%{error: "Upload failed", reason: inspect(save_reason)})
+        end
+    end
+  end
+
+  defp save_local(temp_path, binary, content_type) do
+    uploads_dir = Path.join([:code.priv_dir(:vibeflow), "static", "uploads"])
+    unless File.regular?(uploads_dir) do
+      File.mkdir_p(uploads_dir)
+    end
+
+    dest_path = Path.join(uploads_dir, Path.basename(temp_path))
+
+    case File.write(dest_path, binary) do
+      :ok ->
+        {:ok, "/uploads/#{Path.basename(dest_path)}"}
+      {:error, reason} ->
+        {:error, reason}
     end
   end
 

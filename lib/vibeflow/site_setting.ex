@@ -2,9 +2,9 @@ defmodule Vibeflow.SiteSetting do
   use Ecto.Schema
   import Ecto.Changeset
 
-  @primary_key {:id, :uuid, autogenerate: false}
+  @primary_key {:id, :binary_id, autogenerate: false}
   schema "site_settings" do
-    field(:id, :uuid)
+    field(:id, :binary_id)
     field(:key, :string)
     field(:value, :string)
     field(:description, :string)

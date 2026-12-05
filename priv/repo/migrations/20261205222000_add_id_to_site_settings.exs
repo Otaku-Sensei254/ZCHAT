@@ -2,7 +2,8 @@ defmodule Vibeflow.Repo.Migrations.AddIdToSiteSettings do
   use Ecto.Migration
 
   def up do
-    execute "ALTER TABLE site_settings ADD COLUMN id BIGSERIAL PRIMARY KEY"
+    execute "CREATE EXTENSION IF NOT EXISTS pgcrypto"
+    execute "ALTER TABLE site_settings ADD COLUMN id UUID PRIMARY KEY DEFAULT gen_random_uuid()"
   end
 
   def down do

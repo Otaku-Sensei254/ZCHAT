@@ -4,7 +4,6 @@ defmodule Vibeflow.SiteSetting do
 
   @primary_key {:id, :binary_id, autogenerate: false}
   schema "site_settings" do
-    field(:id, :binary_id)
     field(:key, :string)
     field(:value, :string)
     field(:description, :string)

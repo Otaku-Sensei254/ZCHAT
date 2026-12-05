@@ -20,9 +20,9 @@ defmodule Vibeflow.SiteSettings do
     value = if enabled, do: "true", else: "false"
 
     Repo.query!("""
-      INSERT INTO site_settings (key, value, description, inserted_at, updated_at)
-      VALUES ($1, $2, $3, NOW(), NOW())
+      INSERT INTO site_settings (key, value, inserted_at, updated_at)
+      VALUES ($1, $2, NOW(), NOW())
       ON CONFLICT (key) DO UPDATE SET value = $2, updated_at = NOW()
-    """, ["halloween_enabled", value, "Halloween theme enabled"])
+    """, ["halloween_enabled", value])
   end
 end

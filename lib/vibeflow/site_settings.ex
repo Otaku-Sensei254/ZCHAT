@@ -5,8 +5,10 @@ defmodule Vibeflow.SiteSettings do
   Returns the halloween_enabled setting as a boolean. Defaults to false.
   """
   def halloween_enabled? do
-    case Repo.query!("SELECT value FROM site_settings WHERE key = $1", ["halloween_enabled"]) do
-      %Ecto.SQL.Result{rows: [[value]]} -> String.downcase(value) == "true"
+    result = Repo.query!("SELECT value FROM site_settings WHERE key = $1", ["halloween_enabled"])
+
+    case result.rows do
+      [[value]] -> String.downcase(value) == "true"
       _ -> false
     end
   end

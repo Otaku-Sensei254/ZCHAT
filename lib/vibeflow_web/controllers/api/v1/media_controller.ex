@@ -15,23 +15,31 @@ defmodule VibeflowWeb.Api.V1.MediaController do
     {:ok, binary, conn} =
       Plug.Conn.read_body(conn, length: 100_000_000, read_length: 1_000_000)
 
-    case UploadCloudinary.upload_file(temp_path, upload_kind_for(content_type), filename: filename, content_type: content_type) do
-      {:ok, media} ->
-        File.rm(temp_path)
-        json(conn, %{data: %{url: media.url, resource_type: media.resource_type}})
-
-      {:error, reason} ->
-        case save_local(temp_path, binary, content_type) do
-          {:ok, url} ->
+    case File.write(temp_path, binary) do
+      :ok ->
+        case UploadCloudinary.upload_file(temp_path, upload_kind_for(content_type), filename: filename, content_type: content_type) do
+          {:ok, media} ->
             File.rm(temp_path)
-            json(conn, %{data: %{url: url, resource_type: "local"}})
+            json(conn, %{data: %{url: media.url, resource_type: media.resource_type}})
 
-          {:error, save_reason} ->
-            File.rm(temp_path)
-            conn
-            |> put_status(:unprocessable_entity)
-            |> json(%{error: "Upload failed", reason: inspect(save_reason)})
+          {:error, reason} ->
+            case save_local(temp_path, binary, content_type) do
+              {:ok, url} ->
+                File.rm(temp_path)
+                json(conn, %{data: %{url: url, resource_type: "local"}})
+
+              {:error, save_reason} ->
+                File.rm(temp_path)
+                conn
+                |> put_status(:unprocessable_entity)
+                |> json(%{error: "Upload failed", reason: inspect(save_reason)})
+            end
         end
+
+      {:error, write_reason} ->
+        conn
+        |> put_status(:unprocessable_entity)
+        |> json(%{error: "Upload failed", reason: inspect(write_reason)})
     end
   end
 

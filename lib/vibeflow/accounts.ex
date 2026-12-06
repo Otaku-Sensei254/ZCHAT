@@ -785,7 +785,13 @@ defmodule Vibeflow.Accounts do
       |> Vibeflow.Socials.Follow.changeset(%{follower_id: user_a.id, following_id: user_b.id})
       |> Repo.insert()
       |> case do
-        {:ok, _} -> {:ok, :followed}
+        {:ok, _} ->
+          Phoenix.PubSub.broadcast(
+            Vibeflow.PubSub,
+            "relay:user",
+            {:followed_user, %{follower_id: user_a.id, following_id: user_b.id, actor: user_a.username, actor_avatar: user_a.avatar_url}}
+          )
+          {:ok, :followed}
         error -> error
       end
     end

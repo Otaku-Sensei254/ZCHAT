@@ -13,6 +13,9 @@ defmodule Vibeflow.Socials do
   Creates a follow relationship.
   """
   def create_follow(%{follower_id: follower_id, following_id: following_id}) do
+    follower = Repo.get(Vibeflow.Accounts.User, follower_id)
+    following = Repo.get(Vibeflow.Accounts.User, following_id)
+
     %Follow{}
     |> Follow.changeset(%{follower_id: follower_id, following_id: following_id})
     |> Repo.insert()
@@ -25,6 +28,13 @@ defmodule Vibeflow.Socials do
           actor_id: follower_id
         })
 
+        # Broadcast real-time follow event
+        Phoenix.PubSub.broadcast(
+          Vibeflow.PubSub,
+          "relay:user",
+          {:followed_user, %{follower_id: follower_id, following_id: following_id, actor: follower && follower.username, actor_avatar: follower && follower.avatar_url}}
+        )
+
         {:ok, follow}
 
       error ->
@@ -36,11 +46,21 @@ defmodule Vibeflow.Socials do
   Deletes a follow relationship.
   """
   def delete_follow(follower_id, following_id) do
+    follower = Repo.get(Vibeflow.Accounts.User, follower_id)
+    following = Repo.get(Vibeflow.Accounts.User, following_id)
+
     from(f in Follow, where: f.follower_id == ^follower_id and f.following_id == ^following_id)
     |> Repo.one()
     |> case do
       nil -> {:error, :not_found}
-      follow -> Repo.delete(follow)
+      follow ->
+        Repo.delete(follow)
+        Phoenix.PubSub.broadcast(
+          Vibeflow.PubSub,
+          "relay:user",
+          {:unfollowed_user, %{follower_id: follower_id, following_id: following_id, actor: follower && follower.username, actor_avatar: follower && follower.avatar_url}}
+        )
+        {:ok, :unfollowed}
     end
   end
 

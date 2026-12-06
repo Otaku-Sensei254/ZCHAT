@@ -1,9 +1,12 @@
 defmodule VibeflowWeb.Api.V1.AdminController do
   use VibeflowWeb, :controller
 
+  import Ecto.Query
+
   alias Vibeflow.Accounts
   alias Vibeflow.Posts
   alias Vibeflow.Repo
+  alias Vibeflow.SiteSettings
 
   def stats(conn, _params) do
     stats = Posts.get_system_stats()
@@ -21,6 +24,39 @@ defmodule VibeflowWeb.Api.V1.AdminController do
         tags: Enum.map(tags, fn {tag, count} -> %{tag: tag, count: count} end)
       }
     })
+  end
+
+  def theme(conn, _params) do
+    enabled = SiteSettings.halloween_enabled?()
+    json(conn, %{data: %{halloween_enabled: enabled}})
+  end
+
+  def halloween_theme(conn, %{"enabled" => enabled}) do
+    unless Vibeflow.Accounts.user_has_role?(conn.assigns.current_user, "admin") do
+      conn
+      |> put_status(:forbidden)
+      |> json(%{error: "Admin access required"})
+    end
+
+    SiteSettings.set_halloween_enabled(enabled)
+    json(conn, %{data: %{halloween_enabled: enabled}})
+  end
+
+  def halloween_theme(conn, _params) do
+    conn
+    |> put_status(:unprocessable_entity)
+    |> json(%{error: "enabled parameter is required"})
+  end
+
+  def stats_brief(conn, _params) do
+    user_count = Repo.aggregate(Vibeflow.Accounts.User, :count)
+    post_count = Repo.aggregate(Posts.Post, :count)
+    today = Date.utc_today()
+    online_now =
+      from(u in Vibeflow.Accounts.User, where: u.last_ping_date == ^today, select: count(u.id))
+      |> Repo.one()
+
+    json(conn, %{data: %{user_count: user_count, post_count: post_count, online_now: online_now}})
   end
 
   def users(conn, params) do

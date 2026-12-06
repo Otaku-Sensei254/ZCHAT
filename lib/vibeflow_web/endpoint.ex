@@ -68,11 +68,20 @@ defmodule VibeflowWeb.Endpoint do
   plug Plug.Head
   plug Plug.Session, @session_options
 
+  # Set x-socket-csrf-token header so the React frontend can extract it
+  # and use it for Phoenix WebSocket CSRF authentication.
+  plug :put_socket_csrf_token
+
   plug CORSPlug, origin: [
     "https://vibeflow.gigalixirapp.com",
     "http://localhost:3000",
     ~r"^https://[\w-]+\.vercel\.app$"
-  ]
+  ],
+    methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS", "HEAD"],
+    headers: ["content-type", "authorization", "accept", "x-requested-with"],
+    expose: ["*"],
+    credentials: true,
+    max_age: 86400
 
   # Serve uploaded files from priv/static/uploads
   plug Plug.Static,
@@ -86,4 +95,9 @@ defmodule VibeflowWeb.Endpoint do
   # gzip: false
 
   plug VibeflowWeb.Router
+
+  defp put_socket_csrf_token(conn, _opts) do
+    csrf_token = Plug.CSRFProtection.get_csrf_token()
+    put_resp_header(conn, "x-socket-csrf-token", csrf_token)
+  end
 end

@@ -16,34 +16,53 @@ defmodule VibeflowWeb.Api.V1.MediaController do
       Plug.Conn.read_body(conn, length: 100_000_000, read_length: 1_000_000)
 
     case File.write(temp_path, binary) do
-      :ok ->
-        case UploadCloudinary.upload_file(temp_path, upload_kind_for(content_type), filename: filename, content_type: content_type) do
-          {:ok, media} ->
-            File.rm(temp_path)
-            json(conn, %{data: %{url: media.url, resource_type: media.resource_type}})
-
-          {:error, reason} ->
-            case save_local(temp_path, binary, content_type) do
-              {:ok, url} ->
-                File.rm(temp_path)
-                json(conn, %{data: %{url: url, resource_type: "local"}})
-
-              {:error, save_reason} ->
-                File.rm(temp_path)
-                conn
-                |> put_status(:unprocessable_entity)
-                |> json(%{error: "Upload failed", reason: inspect(save_reason)})
-            end
-        end
-
       {:error, write_reason} ->
         conn
         |> put_status(:unprocessable_entity)
         |> json(%{error: "Upload failed", reason: inspect(write_reason)})
+
+      :ok ->
+        resource_type = resource_type_for(content_type)
+
+        # Save locally so frontend can access media through the backend
+        case save_local(temp_path, binary, content_type) do
+          {:ok, local_path} ->
+            # Upload to R2 as backup (don't block response on it)
+            case UploadCloudinary.upload_file(temp_path, upload_kind_for(content_type), filename: filename, content_type: content_type) do
+              {:ok, _} -> :ok
+              {:error, _r2_reason} -> :ok
+            end
+            File.rm(temp_path)
+            absolute_url = build_absolute_url(conn, local_path)
+            json(conn, %{data: %{url: absolute_url, resource_type: resource_type}})
+
+          {:error, _save_reason} ->
+            # Local save failed, fall back to R2
+            case UploadCloudinary.upload_file(temp_path, upload_kind_for(content_type), filename: filename, content_type: content_type) do
+              {:ok, media} ->
+                File.rm(temp_path)
+                json(conn, %{data: %{url: media.url, resource_type: media.resource_type}})
+
+              {:error, _r2_reason} ->
+                File.rm(temp_path)
+                conn
+                |> put_status(:unprocessable_entity)
+                |> json(%{error: "Upload failed"})
+            end
+        end
     end
   end
 
-  defp save_local(temp_path, binary, content_type) do
+  defp build_absolute_url(conn, path) do
+    scheme = to_string(conn.scheme)
+    host = conn.host
+    port = conn.port
+    default_port = if scheme == "https", do: 443, else: 80
+    port_str = if port != default_port, do: ":#{port}", else: ""
+    "#{scheme}://#{host}#{port_str}#{path}"
+  end
+
+  defp save_local(temp_path, binary, _content_type) do
     uploads_dir = Path.join([:code.priv_dir(:vibeflow), "static", "uploads"])
     unless File.regular?(uploads_dir) do
       File.mkdir_p(uploads_dir)
@@ -56,6 +75,15 @@ defmodule VibeflowWeb.Api.V1.MediaController do
         {:ok, "/uploads/#{Path.basename(dest_path)}"}
       {:error, reason} ->
         {:error, reason}
+    end
+  end
+
+  defp resource_type_for(content_type) do
+    cond do
+      String.starts_with?(content_type, "image/") -> "image"
+      String.starts_with?(content_type, "video/") -> "video"
+      String.starts_with?(content_type, "audio/") -> "audio"
+      true -> "image"
     end
   end
 

@@ -44,7 +44,6 @@ defmodule VibeflowWeb.Router do
     get "/feed", FeedController, :index
     get "/feed/trending", FeedController, :trending
     get "/feed/categories", FeedController, :categories
-    get "/feed/posts/search", FeedController, :search_posts
     get "/feed/tags", FeedController, :tags
     get "/feed/categories/counts", FeedController, :category_counts
   end
@@ -53,6 +52,7 @@ defmodule VibeflowWeb.Router do
     pipe_through [:api, VibeflowWeb.Plugs.OptionalApiAuth]
 
     get "/posts/:uuid", PostController, :show
+    get "/feed/posts/search", FeedController, :search_posts
     get "/feed/suggestions", FeedController, :suggestions
     get "/users/search", UserController, :search
     get "/users/profile/:code", UserController, :profile_by_code

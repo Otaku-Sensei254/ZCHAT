@@ -247,7 +247,6 @@ defmodule VibeflowWeb.Api.V1.AdminController do
       email: user.email,
       avatar_url: user.avatar_url,
       bio: user.bio,
-      points: user.points || 0,
       is_verified: user.is_verified,
       inserted_at: user.inserted_at,
       roles:

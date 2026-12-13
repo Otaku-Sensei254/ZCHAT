@@ -33,7 +33,7 @@ defmodule VibeflowWeb.Api.V1.UserController do
 
         json(conn, %{
           data: %{
-            user: profile_json(user, length(followers), length(following)),
+            user: profile_json(user, length(followers), length(following), viewer_id(conn)),
             posts: Enum.map(posts, &post_json/1),
             currents: Enum.map(currents, &post_json/1),
             is_following: is_following
@@ -42,9 +42,32 @@ defmodule VibeflowWeb.Api.V1.UserController do
     end
   end
 
-  def search(conn, %{"q" => query}) do
-    exclude_id = if conn.assigns[:current_user], do: conn.assigns[:current_user].id
-    users = Vibeflow.Accounts.search_users(query, exclude_id)
+  def search(conn, params) do
+    current_user = conn.assigns[:current_user]
+    exclude_id = if current_user, do: current_user.id
+    query = (params["q"] || "") |> to_string() |> String.trim()
+
+    users =
+      if query == "" do
+        recent_users_query =
+          from(u in Vibeflow.Accounts.User,
+            order_by: [desc: u.inserted_at],
+            limit: 20,
+            preload: [:roles]
+          )
+
+        recent_users_query =
+          if exclude_id do
+            from(u in recent_users_query, where: u.id != ^exclude_id)
+          else
+            recent_users_query
+          end
+
+        Vibeflow.Repo.all(recent_users_query)
+      else
+        Vibeflow.Accounts.search_users(query, exclude_id)
+      end
+
     json(conn, %{data: %{users: Enum.map(users, &user_json/1)}})
   end
 
@@ -87,7 +110,7 @@ defmodule VibeflowWeb.Api.V1.UserController do
     else
       case Vibeflow.Accounts.update_user_profile(current_user, user_params) do
         {:ok, user} ->
-          json(conn, %{data: %{user: profile_json(user, 0, 0)}})
+          json(conn, %{data: %{user: profile_json(user, 0, 0, current_user.id)}})
         {:error, changeset} ->
           conn
           |> put_status(:unprocessable_entity)
@@ -303,14 +326,20 @@ defmodule VibeflowWeb.Api.V1.UserController do
     end
   end
 
-  defp profile_json(user, followers_count, following_count) do
-    %{
+  defp viewer_id(conn) do
+    case conn.assigns[:current_user] do
+      %{id: id} -> id
+      _ -> nil
+    end
+  end
+
+  defp profile_json(user, followers_count, following_count, viewer_id) do
+    base = %{
       id: user.id,
       username: user.username,
       email: user.email,
       avatar_url: user.avatar_url,
       bio: user.bio,
-      points: user.points || 0,
       is_verified: user.is_verified,
       username_style: user.username_style,
       active_message_skin: user.active_message_skin,
@@ -321,6 +350,12 @@ defmodule VibeflowWeb.Api.V1.UserController do
       roles: clean_roles(user),
       social_accounts: clean_social_accounts(user)
     }
+
+    if viewer_id == user.id do
+      Map.put(base, :points, user.points || 0)
+    else
+      base
+    end
   end
 
   defp clean_social_accounts(user) do

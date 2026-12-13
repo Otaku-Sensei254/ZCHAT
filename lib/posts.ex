@@ -334,17 +334,59 @@ defmodule Vibeflow.Posts do
 
   # --- SEARCH & FILTERS ---
 
-  def search_posts(query) do
-    pattern = "%#{query}%"
+  def search_posts(query \\ "", opts \\ []) do
+    page = max(opts[:page] || 1, 1)
+    per_page = opts[:per_page] |> Kernel.||(20) |> min(50) |> max(1)
+    type = opts[:type]
+    category = opts[:category]
+    trimmed = query |> to_string() |> String.trim()
 
-    from(p in Post,
-      join: u in assoc(p, :user),
-      where: p.status == "published" and (ilike(p.title, ^pattern) or ilike(p.content, ^pattern)),
-      preload: [:user],
-      order_by: [desc: p.inserted_at],
-      limit: 5
-    )
+    base =
+      from(p in Post,
+        where: p.status == "published",
+        join: u in assoc(p, :user),
+        left_join: l in assoc(p, :likes),
+        left_join: c in assoc(p, :comments),
+        group_by: [p.id, u.id],
+        order_by: [desc: p.inserted_at],
+        limit: ^per_page,
+        offset: ^((page - 1) * per_page),
+        select_merge: %{
+          likes_count: count(l.id, :distinct),
+          comments_count: count(c.id, :distinct)
+        }
+      )
+
+    base =
+      case type do
+        t when t in ["standard", "current"] ->
+          from([p, u] in base, where: p.content_type == ^t)
+
+        _ ->
+          base
+      end
+
+    base = filter_by_category(base, category)
+
+    base =
+      if trimmed != "" do
+        pattern = "%#{trimmed}%"
+
+        from([p, u] in base,
+          where:
+            ilike(p.title, ^pattern) or
+              ilike(p.content, ^pattern) or
+              ilike(u.username, ^pattern) or
+              ilike(p.category, ^pattern) or
+              fragment("array_to_string(?, ',') ILIKE ?", p.tags, ^pattern)
+        )
+      else
+        base
+      end
+
+    base
     |> Repo.all()
+    |> Repo.preload([:user, :likes, :reposts, comments: :user])
   end
 
   defp apply_filters(query, search_term, category) do

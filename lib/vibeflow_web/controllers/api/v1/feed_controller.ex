@@ -40,14 +40,42 @@ defmodule VibeflowWeb.Api.V1.FeedController do
     json(conn, %{data: %{categories: Vibeflow.Posts.categories()}})
   end
 
-  def search_posts(conn, %{"q" => query}) do
-    posts = Vibeflow.Posts.search_posts(query)
-    json(conn, %{data: %{posts: Enum.map(posts, &post_json/1)}})
+  def search_posts(conn, params) do
+    query = params["q"] || ""
+    page = parse_int(params["page"], 1)
+    per_page = parse_int(params["per_page"], 20)
+    type = params["type"] || "all"
+    category = params["category"]
+
+    posts =
+      Vibeflow.Posts.search_posts(query,
+        page: page,
+        per_page: per_page,
+        type: type,
+        category: category
+      )
+
+    current_user = conn.assigns[:current_user]
+
+    json(conn, %{
+      data: %{
+        posts: enrich_posts(posts, current_user),
+        page: page,
+        has_more: length(posts) == per_page
+      }
+    })
   end
 
-  def search_posts(conn, _params) do
-    json(conn, %{data: %{posts: []}})
+  defp parse_int(nil, default), do: default
+
+  defp parse_int(val, default) when is_binary(val) do
+    case Integer.parse(val) do
+      {n, _} when n > 0 -> n
+      _ -> default
+    end
   end
+
+  defp parse_int(_, default), do: default
 
   def tags(conn, _params) do
     tags = Vibeflow.Posts.count_top_tags(20)
@@ -145,6 +173,7 @@ defmodule VibeflowWeb.Api.V1.FeedController do
       uuid: post.uuid,
       title: post.title,
       content: post.content,
+      content_type: post.content_type || "standard",
       media_files: clean_media_files(post.media_files),
       tags: post.tags || [],
       category: post.category,

@@ -318,7 +318,13 @@ defmodule VibeflowWeb.Profiles.UserProfileLive do
     socket =
       socket
       |> maybe_update_points(:current_user, updated_user)
-      |> maybe_update_points(:user, updated_user)
+
+    socket =
+      if socket.assigns[:current_user] && socket.assigns[:current_user].id == updated_user.id do
+        maybe_update_points(socket, :user, updated_user)
+      else
+        socket
+      end
 
     {:noreply, socket}
   end

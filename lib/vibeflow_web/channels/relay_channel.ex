@@ -201,10 +201,13 @@ defmodule VibeflowWeb.RelayChannel do
   end
 
   def handle_info({:points_awarded, payload}, socket) do
-    push(socket, "points_awarded", %{
-      amount: payload.amount,
-      user_id: payload.user_id
-    })
+    if payload.user_id == socket.assigns.current_user.id do
+      push(socket, "points_awarded", %{
+        amount: payload.amount,
+        user_id: payload.user_id
+      })
+    end
+
     {:noreply, socket}
   end
 

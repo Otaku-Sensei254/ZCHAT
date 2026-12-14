@@ -32,6 +32,8 @@ defmodule VibeflowWeb.Router do
 
     post "/auth/register", AuthController, :register
     post "/auth/login", AuthController, :login
+    post "/auth/neon", AuthController, :neon
+    post "/auth/google", AuthController, :google
     post "/auth/forgot-password", AuthController, :forgot_password
     post "/auth/reset-password", AuthController, :reset_password
     post "/auth/confirm-email", AuthController, :confirm_email
@@ -52,6 +54,7 @@ defmodule VibeflowWeb.Router do
     pipe_through [:api, VibeflowWeb.Plugs.OptionalApiAuth]
 
     get "/posts/:uuid", PostController, :show
+    post "/posts/:uuid/view", PostController, :track_view
     get "/feed/posts/search", FeedController, :search_posts
     get "/feed/suggestions", FeedController, :suggestions
     get "/users/search", UserController, :search
@@ -99,8 +102,6 @@ defmodule VibeflowWeb.Router do
     post "/posts/:uuid/like", PostController, :like
     post "/posts/:uuid/repost", PostController, :repost
     post "/posts/:uuid/save", PostController, :save
-    post "/posts/:uuid/share", PostController, :share
-    post "/posts/:uuid/view", PostController, :track_view
     post "/posts/:uuid/comments", PostController, :create_comment
     delete "/comments/:comment_id", PostController, :delete_comment
     put "/comments/:comment_id", PostController, :update_comment

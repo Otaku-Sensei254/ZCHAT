@@ -39,6 +39,88 @@ defmodule VibeflowWeb.Api.V1.AuthController do
     |> json(%{error: "Email and password required"})
   end
 
+  def neon(conn, params) when is_map(params) do
+    token =
+      case params do
+        %{"token" => %{"token" => t}} -> t
+        %{"token" => %{"jwt" => t}} -> t
+        %{"token" => %{"value" => t}} -> t
+        %{"token" => %{"session" => %{"token" => t}}} -> t
+        %{"token" => t} when is_binary(t) -> t
+        %{"session" => %{"token" => t}} -> t
+        %{"jwt" => t} when is_binary(t) -> t
+        _ -> nil
+      end
+
+    IO.puts("NEON_AUTH_PARAMS: #{inspect(params)} -> token=#{inspect(token)}")
+
+    if is_binary(token) and token != "" do
+      case Vibeflow.Accounts.NeonAuth.verify_token(token) do
+        {:ok, profile} ->
+          case Vibeflow.Accounts.get_or_create_neon_user(profile) do
+            {:ok, user} ->
+              user = Vibeflow.Repo.preload(user, :roles)
+              session_token = Vibeflow.Accounts.generate_user_session_token(user)
+
+              conn
+              |> put_status(:ok)
+              |> json(%{data: %{token: Base.url_encode64(session_token), user: user_json(user)}})
+
+            {:error, _changeset} ->
+              conn
+              |> put_status(:unprocessable_entity)
+              |> json(%{error: "Could not create user from Neon profile"})
+          end
+
+        {:error, reason} ->
+          conn
+          |> put_status(:unauthorized)
+          |> json(%{error: "Invalid Neon token", reason: inspect(reason)})
+      end
+    else
+      conn
+      |> put_status(:unprocessable_entity)
+      |> json(%{error: "Neon token required", received: params})
+    end
+  end
+
+  def neon(conn, _params) do
+    conn
+    |> put_status(:unprocessable_entity)
+    |> json(%{error: "Neon token required"})
+  end
+
+  def google(conn, %{"credential" => credential}) when is_binary(credential) do
+    case Vibeflow.Accounts.GoogleAuth.verify(credential) do
+      {:ok, profile} ->
+        case Vibeflow.Accounts.get_or_create_neon_user(profile) do
+          {:ok, user} ->
+            user = Vibeflow.Repo.preload(user, :roles)
+            session_token = Vibeflow.Accounts.generate_user_session_token(user)
+
+            conn
+            |> put_status(:ok)
+            |> json(%{data: %{token: Base.url_encode64(session_token), user: user_json(user)}})
+
+          {:error, _changeset} ->
+            conn
+            |> put_status(:unprocessable_entity)
+            |> json(%{error: "Could not create user from Google profile"})
+        end
+
+      {:error, reason} ->
+        conn
+        |> put_status(:unauthorized)
+        |> json(%{error: "Invalid Google token", reason: inspect(reason)})
+    end
+  end
+
+  def google(conn, _params) do
+    conn
+    |> put_status(:unprocessable_entity)
+    |> json(%{error: "Google credential required"})
+  end
+
   def me(conn, _params) do
     user = Vibeflow.Repo.preload(conn.assigns.current_user, :roles)
     json(conn, %{data: %{user: user_json(user)}})

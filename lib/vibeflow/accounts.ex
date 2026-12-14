@@ -14,6 +14,62 @@ defmodule Vibeflow.Accounts do
     end
   end
 
+  @doc """
+  Finds an existing user by email, or creates one from a verified Neon Auth
+  profile (no password). Used by the Google/Neon sign-in flow.
+  """
+  def get_or_create_neon_user(%{email: email, name: name, image: image}) do
+    case Repo.get_by(User, email: email) do
+      nil ->
+        username = derive_neon_username(email, name)
+
+        attrs = %{
+          "email" => email,
+          "username" => username,
+          "password" => random_neon_password(),
+          "password_confirmation" => nil,
+          "avatar_url" => image
+        }
+
+        attrs = Map.put(attrs, "password_confirmation", attrs["password"])
+
+        case register_user(attrs) do
+          {:ok, user} -> {:ok, user}
+          {:error, _} ->
+            attrs2 = Map.put(attrs, "username", username <> "_" <> random_neon_suffix())
+            case register_user(attrs2) do
+              {:ok, user} -> {:ok, user}
+              {:error, cs} -> {:error, cs}
+            end
+        end
+
+      user ->
+        IO.puts("NEON_EXISTING_USER: #{user.id}")
+        {:ok, Repo.preload(user, roles: :permissions)}
+    end
+  end
+
+  defp derive_neon_username(email, name) do
+    base =
+      cond do
+        is_binary(name) and name != "" ->
+          name |> String.downcase() |> String.replace(~r/[^a-z0-9_]/, "") |> String.slice(0, 20)
+
+        true ->
+          email |> String.split("@") |> List.first() |> String.replace(~r/[^a-zA-Z0-9_]/, "") |> String.slice(0, 20)
+      end
+
+    if base == "", do: "user", else: base
+  end
+
+  defp random_neon_password do
+    :crypto.strong_rand_bytes(16) |> Base.url_encode64(padding: false)
+  end
+
+  defp random_neon_suffix do
+    :crypto.strong_rand_bytes(4) |> Base.url_encode64(padding: false)
+  end
+
   def get_user_by_email_and_password(email, password)
       when is_binary(email) and is_binary(password) do
     user = Repo.get_by(User, email: email)

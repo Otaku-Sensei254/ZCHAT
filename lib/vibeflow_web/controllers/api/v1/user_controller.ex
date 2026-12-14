@@ -157,27 +157,38 @@ defmodule VibeflowWeb.Api.V1.UserController do
   end
 
   def streak(conn, _params) do
-    current_user = conn.assigns.current_user
-    case Vibeflow.Accounts.get_streak(current_user.id) do
-      {:ok, streak_data} ->
-        json(conn, %{data: streak_data})
-      {:error, _} ->
+    case conn.assigns[:current_user] do
+      nil ->
         json(conn, %{data: %{current_streak: 0, longest_streak: 0}})
+
+      current_user ->
+        case Vibeflow.Accounts.get_streak(current_user.id) do
+          {:ok, streak_data} ->
+            json(conn, %{data: streak_data})
+
+          {:error, _} ->
+            json(conn, %{data: %{current_streak: 0, longest_streak: 0}})
+        end
     end
   end
 
   def verification_status(conn, _params) do
-    current_user = conn.assigns.current_user
-    pending = Vibeflow.Accounts.check_verification_status(current_user)
-    latest = Vibeflow.Accounts.get_latest_verification_request(current_user)
+    case conn.assigns[:current_user] do
+      nil ->
+        json(conn, %{data: %{has_pending: false, status: nil, social_links: []}})
 
-    json(conn, %{
-      data: %{
-        has_pending: pending != nil,
-        status: if(latest, do: latest.status, else: nil),
-        social_links: if(latest, do: latest.social_links, else: [])
-      }
-    })
+      current_user ->
+        pending = Vibeflow.Accounts.check_verification_status(current_user)
+        latest = Vibeflow.Accounts.get_latest_verification_request(current_user)
+
+        json(conn, %{
+          data: %{
+            has_pending: pending != nil,
+            status: if(latest, do: latest.status, else: nil),
+            social_links: if(latest, do: latest.social_links, else: [])
+          }
+        })
+    end
   end
 
   def social_accounts(conn, _params) do

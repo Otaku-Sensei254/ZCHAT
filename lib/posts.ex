@@ -198,75 +198,6 @@ defmodule Vibeflow.Posts do
     |> Repo.preload([:user, :likes, :reposts, comments: :user])
   end
 
-  defp get_fallback_posts(user_id, per_page, search_term, category) do
-    # Show trending posts that user hasn't seen yet
-    one_week_ago = DateTime.utc_now() |> DateTime.add(-7 * 24 * 60 * 60, :second)
-
-    base_query =
-      from(p in Post,
-        where: p.status == "published",
-        left_join: ps in PostSeed,
-        on: ps.post_id == p.id and ps.user_id == ^user_id,
-        join: u in assoc(p, :user),
-        left_join: l in assoc(p, :likes),
-        left_join: c in assoc(p, :comments),
-        where: p.inserted_at >= ^one_week_ago and is_nil(ps.post_id),
-        group_by: [p.id, u.id],
-        order_by: [desc: count(l.id, :distinct), desc: p.inserted_at],
-        limit: ^per_page,
-        select_merge: %{
-          likes_count: count(l.id, :distinct),
-          comments_count: count(c.id, :distinct)
-        }
-      )
-
-    query =
-      base_query
-      |> apply_filters(search_term, category)
-
-    posts = query |> Repo.all() |> Repo.preload([:user, :likes, comments: :user])
-
-    # If no posts from last 7 days, get all recent posts (30 days)
-    if Enum.empty?(posts) do
-      thirty_days_ago = DateTime.utc_now() |> DateTime.add(-30 * 24 * 60 * 60, :second)
-
-      fallback_query =
-        from(p in Post,
-          left_join: ps in PostSeed,
-          on: ps.post_id == p.id and ps.user_id == ^user_id,
-          join: u in assoc(p, :user),
-          left_join: l in assoc(p, :likes),
-          left_join: c in assoc(p, :comments),
-          where: p.inserted_at >= ^thirty_days_ago and is_nil(ps.post_id),
-          group_by: [p.id, u.id],
-          order_by: [desc: p.inserted_at],
-          limit: ^per_page,
-          select_merge: %{
-            likes_count: count(l.id, :distinct),
-            comments_count: count(c.id, :distinct)
-          }
-        )
-        |> apply_filters(search_term, category)
-
-      final_posts = fallback_query |> Repo.all() |> Repo.preload([:user, :likes, comments: :user])
-
-      # Auto-seed these fallback posts so they appear in future personalized feeds
-      if Enum.any?(final_posts) do
-        post_ids = Enum.map(final_posts, & &1.id)
-        Seeder.insert_seeds_for_user(user_id, post_ids)
-      end
-
-      final_posts
-    else
-      # Auto-seed these fallback posts so they appear in future personalized feeds
-      if Enum.any?(posts) do
-        post_ids = Enum.map(posts, & &1.id)
-        Seeder.insert_seeds_for_user(user_id, post_ids)
-      end
-
-      posts
-    end
-  end
 
   # --- CURRENTS (short-form video feed) ---
 
@@ -559,6 +490,7 @@ defmodule Vibeflow.Posts do
   def create_post(user, attrs) do
     # 1. Process uploads
     attrs = handle_media_files(attrs)
+    attrs = normalize_music_track(attrs)
     attrs = Map.put(attrs, "status", "published")
 
     user
@@ -567,7 +499,7 @@ defmodule Vibeflow.Posts do
     |> Repo.insert()
     |> case do
       {:ok, post} ->
-        post = Repo.preload(post, :user)
+        post = Repo.preload(post, [:user, :music_track])
         Notifications.notify_followers_of_new_post(post)
 
         # Process mentions in post content
@@ -684,6 +616,7 @@ defmodule Vibeflow.Posts do
   def update_post(%Post{} = post, attrs) do
     # 1. Process uploads
     attrs = handle_media_files(attrs)
+    attrs = normalize_music_track(attrs)
 
     post
     |> Post.changeset(attrs)
@@ -1227,7 +1160,7 @@ defmodule Vibeflow.Posts do
       nil ->
         {:error, :post_not_found}
 
-      post ->
+      _post ->
         # Check if user already reposted this post
         existing_repost = Repo.get_by(Repost, user_id: user_id, post_id: post_id)
 
@@ -1489,6 +1422,37 @@ defmodule Vibeflow.Posts do
   # CLOUDINARY MEDIA HELPER
   # =================================================================
 
+  # Music accompaniment (mirrors waves.music_track_id):
+  # accepts a top-level "music_track_id", and upgrades the legacy shape where
+  # currents carried {url, type: "audio", music_track_id} inside media_files.
+  defp normalize_music_track(attrs) do
+    explicit = attrs["music_track_id"] || attrs[:music_track_id]
+    files = attrs["media_files"] || attrs[:media_files] || []
+
+    music_entry = fn f ->
+      is_map(f) and (f["type"] || f[:type]) == "audio" and
+        (f["music_track_id"] || f[:music_track_id])
+    end
+
+    legacy_id =
+      Enum.find_value(files, fn f -> if music_entry.(f), do: f["music_track_id"] || f[:music_track_id] end)
+
+    cond do
+      explicit ->
+        attrs
+        |> Map.put("music_track_id", explicit)
+        |> Map.put("media_files", Enum.reject(files, fn f -> music_entry.(f) end))
+
+      legacy_id ->
+        attrs
+        |> Map.put("music_track_id", legacy_id)
+        |> Map.put("media_files", Enum.reject(files, fn f -> music_entry.(f) end))
+
+      true ->
+        attrs
+    end
+  end
+
   defp handle_media_files(attrs) do
     # 1. Grab the media_files input (could be atom or string key)
     # The LiveView upload typically sends a list of upload structs.
@@ -1593,31 +1557,4 @@ defmodule Vibeflow.Posts do
   end
 
   # Get general content for user, excluding already shown personalized posts
-  defp get_general_content_for_user(user_id, limit, search_term, category, exclude_posts) do
-    exclude_ids = exclude_posts |> Enum.map(& &1.id)
-
-    base_query =
-      from(p in Post,
-        where: p.status == "published",
-        join: u in assoc(p, :user),
-        left_join: l in assoc(p, :likes),
-        left_join: c in assoc(p, :comments),
-        where: p.id not in ^exclude_ids,
-        group_by: [p.id, u.id],
-        order_by: [desc: p.inserted_at],
-        limit: ^limit,
-        select_merge: %{
-          likes_count: count(l.id, :distinct),
-          comments_count: count(c.id, :distinct)
-        }
-      )
-
-    query =
-      base_query
-      |> apply_filters(search_term, category)
-
-    query
-    |> Repo.all()
-    |> Repo.preload([:user, :likes, comments: :user])
-  end
 end

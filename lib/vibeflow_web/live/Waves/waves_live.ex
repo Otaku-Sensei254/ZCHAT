@@ -1,7 +1,6 @@
 defmodule VibeflowWeb.Waves.WavesLive do
   use VibeflowWeb, :live_view
 
-  alias Vibeflow.Waves
   alias Vibeflow.Infrastructure.UploadCloudinary
 
   # Add Logger to print terminal outputs

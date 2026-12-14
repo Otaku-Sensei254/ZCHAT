@@ -1,7 +1,6 @@
 defmodule VibeflowWeb.UI.TagLive do
   use VibeflowWeb, :live_view
   alias Vibeflow.Posts
-  alias Vibeflow.Posts.Post
 
   @impl true
   def mount(%{"tag" => tag}, _session, socket) do
@@ -200,7 +199,7 @@ defmodule VibeflowWeb.UI.TagLive do
     {s_len, t_len} = {length(s), length(t)}
 
     # Initialize matrix
-    matrix = for(i <- 0..s_len, do: for(j <- 0..t_len, do: 0))
+    matrix = for(_i <- 0..s_len, do: for(_j <- 0..t_len, do: 0))
 
     # Fill first row and column
     matrix =
@@ -221,7 +220,7 @@ defmodule VibeflowWeb.UI.TagLive do
 
       min_cost = min(deletion, min(insertion, substitution))
 
-      matrix =
+      _matrix =
         matrix
         |> List.replace_at(
           i,

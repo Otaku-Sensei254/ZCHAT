@@ -10,7 +10,6 @@ defmodule VibeflowWeb.CoreComponents do
   [heroicons_elixir](https://github.com/mveytsman/heroicons_elixir) project.
   """
   use Phoenix.Component
-  import Phoenix.HTML
 
   use Phoenix.VerifiedRoutes,
     endpoint: VibeflowWeb.Endpoint,
@@ -671,7 +670,7 @@ defmodule VibeflowWeb.CoreComponents do
           <tr>
             <th :for={col <- @col} class="p-0 pb-4 pr-6 font-normal">{col[:label]}</th>
             <th class="relative p-0 pb-4">
-              <span class="sr-only">{VibeflowWeb.Gettext.gettext("Actions")}</span>
+              <span class="sr-only">{Gettext.gettext(VibeflowWeb.Gettext, "Actions")}</span>
             </th>
           </tr>
         </thead>

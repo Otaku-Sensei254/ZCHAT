@@ -135,10 +135,8 @@ defmodule VibeflowWeb.Navigation do
 
   def filter_by_user_roles(_nav_items, _user_roles), do: []
 
-  @doc """
-  Checks if user has access based on their roles.
-  User needs at least ONE of the required roles.
-  """
+  # Checks if user has access based on their roles.
+  # User needs at least ONE of the required roles.
   defp has_access?(user_role_names, required_roles) do
     Enum.any?(required_roles, fn required_role ->
       required_role in user_role_names

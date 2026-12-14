@@ -1,6 +1,5 @@
 defmodule Vibeflow.Drifts do
   import Ecto.Query, warn: false
-  alias Vibeflow.Accounts
   alias Vibeflow.Repo
   alias Vibeflow.Notifications
   alias Vibeflow.Drifts.{Drifts, DriftInteraction}

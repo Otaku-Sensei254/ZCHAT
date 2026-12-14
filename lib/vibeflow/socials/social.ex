@@ -14,7 +14,7 @@ defmodule Vibeflow.Socials do
   """
   def create_follow(%{follower_id: follower_id, following_id: following_id}) do
     follower = Repo.get(Vibeflow.Accounts.User, follower_id)
-    following = Repo.get(Vibeflow.Accounts.User, following_id)
+    _following = Repo.get(Vibeflow.Accounts.User, following_id)
 
     %Follow{}
     |> Follow.changeset(%{follower_id: follower_id, following_id: following_id})
@@ -47,7 +47,7 @@ defmodule Vibeflow.Socials do
   """
   def delete_follow(follower_id, following_id) do
     follower = Repo.get(Vibeflow.Accounts.User, follower_id)
-    following = Repo.get(Vibeflow.Accounts.User, following_id)
+    _following = Repo.get(Vibeflow.Accounts.User, following_id)
 
     from(f in Follow, where: f.follower_id == ^follower_id and f.following_id == ^following_id)
     |> Repo.one()

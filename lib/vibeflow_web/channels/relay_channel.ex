@@ -1,6 +1,5 @@
 defmodule VibeflowWeb.RelayChannel do
   use VibeflowWeb, :channel
-  alias VibeflowWeb.Presence
 
   def join("relay:user", _payload, socket) do
     user_id = socket.assigns.current_user.id
@@ -11,20 +10,6 @@ defmodule VibeflowWeb.RelayChannel do
     send(self(), :after_join_user)
 
     {:ok, socket}
-  end
-
-  def handle_info(:after_join_user, socket) do
-    user = socket.assigns.current_user
-
-    VibeflowWeb.Presence.track(self(), "users:online", user.id, %{
-      online_at: inspect(System.system_time(:second)),
-      username: user.username,
-      avatar: user.avatar_url
-    })
-
-    push(socket, "presence_state", VibeflowWeb.Presence.list("users:online"))
-
-    {:noreply, socket}
   end
 
   def join("relay:feed", _payload, socket) do
@@ -41,6 +26,24 @@ defmodule VibeflowWeb.RelayChannel do
     else
       {:error, %{reason: "not found"}}
     end
+  end
+
+  def handle_in("get_presence", _payload, socket) do
+    {:reply, {:ok, VibeflowWeb.Presence.list("users:online")}, socket}
+  end
+
+  def handle_info(:after_join_user, socket) do
+    user = socket.assigns.current_user
+
+    VibeflowWeb.Presence.track(self(), "users:online", user.id, %{
+      online_at: inspect(System.system_time(:second)),
+      username: user.username,
+      avatar: user.avatar_url
+    })
+
+    push(socket, "presence_state", VibeflowWeb.Presence.list("users:online"))
+
+    {:noreply, socket}
   end
 
   def handle_info({:new_notification, notif}, socket) do
@@ -211,15 +214,15 @@ defmodule VibeflowWeb.RelayChannel do
     {:noreply, socket}
   end
 
-  def handle_info(%{topic: "users:online", event: "presence_diff"}, socket) do
+  def handle_info(%Phoenix.Socket.Broadcast{topic: "users:online", event: "presence_diff"}, socket) do
     # Mirror what LiveView does: push the full authoritative list on every diff
     push(socket, "presence_state", VibeflowWeb.Presence.list("users:online"))
     {:noreply, socket}
   end
 
-  # Allow React client to request a fresh presence snapshot any time (e.g. after reconnect)
-  def handle_in("get_presence", _payload, socket) do
-    {:reply, {:ok, VibeflowWeb.Presence.list("users:online")}, socket}
+  def handle_info(%{topic: "users:online", event: "presence_diff"}, socket) do
+    push(socket, "presence_state", VibeflowWeb.Presence.list("users:online"))
+    {:noreply, socket}
   end
 
   def handle_info(_, socket) do

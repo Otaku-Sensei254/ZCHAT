@@ -1,6 +1,5 @@
 defmodule VibeflowWeb.ChatChannelChannel do
   use VibeflowWeb, :channel
-  alias Vibeflow.Accounts.User
 
   @impl true
   def join("chat_topic", _params, socket) do

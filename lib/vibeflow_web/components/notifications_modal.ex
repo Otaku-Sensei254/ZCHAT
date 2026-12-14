@@ -101,7 +101,7 @@ defmodule VibeflowWeb.Components.NotificationsModal do
   end
 
   def notification_link(
-        %{post_id: post_id, type: "repost", actor: %{username: username}},
+        %{post_id: post_id, type: "repost"},
         _current_user
       ) do
     case Vibeflow.Posts.get_post(post_id) do

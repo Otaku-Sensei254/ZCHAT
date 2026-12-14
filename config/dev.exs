@@ -27,7 +27,14 @@ config :vibeflow, Vibeflow.Repo,
   database: "zchat_dev",
   stacktrace: true,
   show_sensitive_data_on_connection_error: true,
-  pool_size: 10,
+  # 20 (not the default 10): Oban (peer/notifier/stager + queue workers),
+  # LiveViews and API requests share this pool, and a 10-connection pool
+  # queues checkouts past the 60s timeout if the DB stalls, which then
+  # kills Oban's Peer/Stager.
+  pool_size: 20,
+  # Recycle connections Neon/the pooler has silently dropped instead of
+  # letting a checkout block on a dead socket until timeout.
+  heartbeat: :timer.seconds(10),
   # ssl: true,
   socket_options: [:inet],
   timeout: 60_000,
@@ -92,6 +99,15 @@ config :vibeflow, VibeflowWeb.Endpoint,
 
 # Enable dev routes for dashboard and mailbox
 config :vibeflow, dev_routes: true
+
+# Run pending migrations automatically when the dev server boots
+# (Vibeflow.Application calls Vibeflow.Release.migrate/0 before supervision).
+# Set to false in config/dev.local.exs to opt out.
+config :vibeflow, auto_migrate_on_boot: true
+
+# Without Cloudflare R2 credentials, save uploads to priv/static/uploads
+# (served at /uploads/*) instead of failing. See UploadCloudinary.
+config :vibeflow, upload_local_fallback: true
 
 # Do not include metadata nor timestamps in development logs
 # Set level to :warn to suppress noisy SQL debug and API request logs

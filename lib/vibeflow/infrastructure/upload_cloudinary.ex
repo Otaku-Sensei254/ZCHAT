@@ -16,8 +16,54 @@ defmodule Vibeflow.Infrastructure.UploadCloudinary do
   @image_exts ~w(.jpg .jpeg .png .gif .webp .bmp .avif)
 
   def upload_file(file_path, upload_kind \\ :auto, opts \\ []) do
-    with {:ok, config} <- storage_config(),
-         {:ok, bytes} <- File.read(file_path) do
+    case storage_config() do
+      {:ok, config} ->
+        upload_to_r2(file_path, upload_kind, opts, config)
+
+      {:error, reason} ->
+        if local_fallback?() do
+          Logger.info(
+            "Cloudflare R2 not configured (#{reason}); saving upload locally: #{file_path}"
+          )
+
+          save_local_upload(file_path, upload_kind, opts)
+        else
+          Logger.error("Upload not configured: #{reason}")
+          {:error, reason}
+        end
+    end
+  end
+
+  # Local development without Cloudflare credentials: store uploads on disk
+  # under priv/static/uploads (served by the endpoint at /uploads/*) instead
+  # of failing. Enabled by :upload_local_fallback app config (set in
+  # config/dev.exs), or anywhere with UPLOAD_DRIVER=local.
+  defp local_fallback? do
+    Application.get_env(:vibeflow, :upload_local_fallback, false) or
+      System.get_env("UPLOAD_DRIVER") == "local"
+  end
+
+  defp save_local_upload(file_path, upload_kind, opts) do
+    filename = Keyword.get(opts, :filename)
+    content_type_hint = Keyword.get(opts, :content_type)
+    key = object_key(file_path, upload_kind, filename)
+    resource_type = resource_type_for(file_path, upload_kind, filename, content_type_hint)
+
+    uploads_dir = Path.join([:code.priv_dir(:vibeflow), "static", "uploads"])
+    dest_path = Path.join(uploads_dir, Path.basename(key))
+
+    with :ok <- File.mkdir_p(uploads_dir),
+         :ok <- File.cp(file_path, dest_path) do
+      {:ok, %{url: "/uploads/#{Path.basename(key)}", resource_type: resource_type}}
+    else
+      {:error, reason} ->
+        Logger.error("Failed to save local upload #{file_path}: #{inspect(reason)}")
+        {:error, reason}
+    end
+  end
+
+  defp upload_to_r2(file_path, upload_kind, opts, config) do
+    with {:ok, bytes} <- File.read(file_path) do
       filename = Keyword.get(opts, :filename)
       content_type_hint = Keyword.get(opts, :content_type)
       key = object_key(file_path, upload_kind, filename)
@@ -161,7 +207,7 @@ defmodule Vibeflow.Infrastructure.UploadCloudinary do
     "#{base}/#{key}"
   end
 
-  defp object_key(file_path, upload_kind, filename \\ nil) do
+  defp object_key(file_path, upload_kind, filename) do
     ext = effective_extension(file_path, filename)
     ext =
       case ext do
@@ -217,7 +263,7 @@ defmodule Vibeflow.Infrastructure.UploadCloudinary do
     end
   end
 
-  defp content_type_for(file_path, upload_kind, filename \\ nil, content_type_hint \\ nil) do
+  defp content_type_for(file_path, upload_kind, filename, content_type_hint) do
     ext = effective_extension(file_path, filename)
     content_type_hint = content_type_hint || ""
 

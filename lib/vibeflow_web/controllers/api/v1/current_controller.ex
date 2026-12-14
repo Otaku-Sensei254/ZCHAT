@@ -133,6 +133,7 @@ defmodule VibeflowWeb.Api.V1.CurrentController do
       title: post.title,
       content: post.content,
       media_files: clean_media_files(post.media_files),
+      music_track: VibeflowWeb.Api.V1.PostMusic.music_track_json(post),
       tags: post.tags || [],
       category: post.category,
       view_count: post.view_count,

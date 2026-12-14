@@ -10,45 +10,6 @@ defmodule Vibeflow.Chat.BottleService do
 
   @bottle_item_slug "message-bottle"
   @bottle_cooldown_seconds 86_400  # 24 hours
-  @encouraging_terms ~w(
-    hope
-    healing
-    brave
-    calm
-    peace
-    smile
-    kind
-    kindness
-    comfort
-    comforting
-    gentle
-    joy
-    warm
-    support
-    supported
-    strength
-    stronger
-    proud
-    believe
-    breathing
-    breathe
-    rest
-    softer
-    okay
-    safe
-    loved
-    worthy
-    light
-    better
-    steady
-    tomorrow
-    encouragement
-    care
-    caring
-    friend
-    beautiful
-    wonderful
-  )
   @blocked_terms ~w(
     stupid
     idiot
@@ -278,13 +239,6 @@ defmodule Vibeflow.Chat.BottleService do
     |> Repo.insert!()
   end
 
-  defp ensure_bottle_access(user_id) do
-    if Store.has_active_item?(user_id, @bottle_item_slug) do
-      :ok
-    else
-      {:error, :bottle_access_required}
-    end
-  end
 
   defp validate_bottle_content(message_params) do
     content =
@@ -315,9 +269,6 @@ defmodule Vibeflow.Chat.BottleService do
     Enum.any?(@blocked_terms, &String.contains?(normalized, &1))
   end
 
-  defp contains_encouraging_signal?(normalized) do
-    Enum.any?(@encouraging_terms, &String.contains?(normalized, &1))
-  end
 
   defp normalize_text(text) do
     text

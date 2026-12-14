@@ -84,12 +84,5 @@ defmodule Vibeflow.Chat.Message do
     end
   end
 
-  defp validate_message_payload(changeset, required_fields) do
-    if Enum.all?(required_fields, fn field -> not is_nil(get_field(changeset, field)) end) do
-      changeset
-    else
-      add_error(changeset, :content, "Missing required fields for message type")
-    end
-  end
 
 end

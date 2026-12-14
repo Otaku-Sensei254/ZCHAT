@@ -57,7 +57,7 @@ defmodule VibeflowWeb.Api.V1.DriftController do
     user = conn.assigns.current_user
     drift = Drifts.get_drift!(id)
     case Drifts.reply_to_drift(drift, user, reply_params) do
-      {:ok, interaction} ->
+      {:ok, _interaction} ->
         drift = Drifts.get_drift!(id)
         json(conn, %{data: %{drift: drift_detail_json(drift)}})
       {:error, changeset} ->

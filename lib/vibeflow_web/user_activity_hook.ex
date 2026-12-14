@@ -4,9 +4,7 @@ defmodule VibeflowWeb.UserActivityHook do
   import Phoenix.Component
   alias VibeflowWeb.Presence
   alias Vibeflow.Chat
-  alias Vibeflow.Notifications
   alias Vibeflow.Repo
-  alias Vibeflow.Accounts
   alias Vibeflow.Accounts.User
 
   def on_mount(:default, _params, _session, socket) do

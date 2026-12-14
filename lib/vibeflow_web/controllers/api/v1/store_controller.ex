@@ -2,7 +2,6 @@ defmodule VibeflowWeb.Api.V1.StoreController do
   use VibeflowWeb, :controller
 
   alias Vibeflow.Store
-  alias Vibeflow.Accounts
   alias Vibeflow.Repo
 
   def index(conn, _params) do

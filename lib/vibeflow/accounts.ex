@@ -6,7 +6,6 @@ defmodule Vibeflow.Accounts do
   import Ecto.Query, warn: false
   alias Vibeflow.Repo
   alias Vibeflow.Accounts.{User, UserToken, UserNotifier, Role, Permission, VerificationRequest}
-  alias Vibeflow.Infrastructure.UploadCloudinary
   ## Database getters
 
   def get_user_by_email(email) when is_binary(email) do
@@ -798,7 +797,7 @@ defmodule Vibeflow.Accounts do
   end
 
   # Adding mentions to posts and comments
-  def mention_user_in_post(user_id, post_id) do
+  def mention_user_in_post(_user_id, _post_id) do
     # This is a placeholder function. You would implement the logic to create a mention record in the database.
     # For example, you might have a PostMention schema that tracks which users are mentioned in which posts.
     # You would create a new PostMention record here linking the user_id and post_id.

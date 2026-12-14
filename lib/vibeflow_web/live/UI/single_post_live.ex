@@ -406,11 +406,6 @@ defmodule VibeflowWeb.UI.SinglePostLive do
     {:noreply, assign(socket, show_mention_modal: true)}
   end
 
-  @impl true
-  def handle_event(_event, _params, socket) do
-    {:noreply, socket}
-  end
-
   # --- MENTION MODAL EVENTS ---
   @impl true
   def handle_event("close_mention_modal", _, socket) do
@@ -443,6 +438,12 @@ defmodule VibeflowWeb.UI.SinglePostLive do
     # Prevent modal from closing when clicking inside
     {:noreply, socket}
   end
+
+  @impl true
+  def handle_event(_event, _params, socket) do
+    {:noreply, socket}
+  end
+
 
   # --- HELPER FUNCTIONS ---
   defp search_users_by_username(query) do
@@ -588,18 +589,4 @@ defmodule VibeflowWeb.UI.SinglePostLive do
     end
   end
 
-  defp assign_current_repost(socket) do
-    current_user = socket.assigns[:current_user]
-    post = socket.assigns[:post]
-
-    # Example logic: check if current_user has reposted this post
-    has_reposted =
-      if current_user && post && Map.has_key?(post, :reposts) && is_list(post.reposts) do
-        Enum.any?(post.reposts, fn r -> r.user_id == current_user.id end)
-      else
-        false
-      end
-
-    assign(socket, :current_repost, has_reposted)
-  end
 end

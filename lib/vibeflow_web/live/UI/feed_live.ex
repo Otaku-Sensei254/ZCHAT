@@ -161,10 +161,6 @@ defmodule VibeflowWeb.UI.FeedLive do
     {:noreply, assign(socket, :selected_friends, ids)}
   end
 
-  def handle_event("update_selected_friends", _params, socket) do
-    {:noreply, assign(socket, :selected_friends, [])}
-  end
-
   def handle_event("select_all_friends", _params, socket) do
     ids = Enum.map(socket.assigns.friends_list || [], & &1.id)
     {:noreply, assign(socket, :selected_friends, ids)}

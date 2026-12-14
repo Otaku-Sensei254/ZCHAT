@@ -1,7 +1,6 @@
 defmodule VibeflowWeb.UI.NotificationsLive do
   use VibeflowWeb, :live_view
 
-  alias Vibeflow.Accounts
   alias Vibeflow.Notifications
 
   @impl true

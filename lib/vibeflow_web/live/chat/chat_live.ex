@@ -4,11 +4,8 @@ defmodule VibeflowWeb.Chat.ChatLive do
 
   alias Vibeflow.Chat
   alias Vibeflow.Chat.BottleService
-  alias Vibeflow.Store
   alias Vibeflow.Accounts
   alias VibeflowWeb.Presence
-  import Phoenix.HTML.Form
-  import Ecto.Changeset
 
   @impl true
   def mount(params, _session, socket) do
@@ -675,10 +672,6 @@ defmodule VibeflowWeb.Chat.ChatLive do
         {:noreply,
          put_flash(socket, :error, "You've already thrown a bottle today. Try again in #{hours} hours.")}
 
-      {:error, :bottle_access_required} ->
-        {:noreply,
-         put_flash(socket, :error, "You need a Message Bottle to do that. Visit the store!")}
-
       {:error, reason} ->
         {:noreply, put_flash(socket, :error, "Bottle send failed: #{inspect(reason)}")}
     end
@@ -1297,27 +1290,7 @@ defmodule VibeflowWeb.Chat.ChatLive do
     end
   end
 
-  defp process_messages_with_separators(messages, conversation) do
-    messages
-    |> Enum.with_index()
-    |> Enum.map(fn {message, index} ->
-      previous_message = if index > 0, do: Enum.at(messages, index - 1), else: nil
 
-      %{
-        message: message,
-        show_date_separator: should_show_date_separator?(message, previous_message),
-        date_separator_text: if should_show_date_separator?(message, previous_message) do
-          format_date_separator(message.inserted_at)
-        end,
-        skin_change_notification: get_skin_change_notification(message, previous_message, conversation)
-      }
-    end)
-  end
-
-  defp remove_typing_indicator(socket, user_id) do
-    new_typing = Map.delete(socket.assigns.typing_users, user_id)
-    assign(socket, :typing_users, new_typing)
-  end
 
   defp get_typing_text(typing_users) do
     case map_size(typing_users) do
@@ -1335,15 +1308,7 @@ defmodule VibeflowWeb.Chat.ChatLive do
       else: content
   end
 
-  defp message_segments(nil), do: []
 
-  defp message_segments(content) when is_binary(content) do
-    @url_regex
-    |> Regex.split(content, include_captures: true, trim: true)
-    |> Enum.map(fn segment ->
-      if Regex.match?(@url_regex, segment), do: {:link, segment}, else: {:text, segment}
-    end)
-  end
 
   defp first_link(nil), do: nil
 
@@ -1354,10 +1319,6 @@ defmodule VibeflowWeb.Chat.ChatLive do
     end
   end
 
-  defp link_domain(url) when is_binary(url) do
-    uri = URI.parse(url)
-    uri.host || url
-  end
 
   defp schedule_link_previews(socket, messages) when is_list(messages) do
     Enum.reduce(messages, socket, fn message, acc ->

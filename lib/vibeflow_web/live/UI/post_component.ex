@@ -2,12 +2,8 @@ defmodule VibeflowWeb.UI.PostComponent do
   use VibeflowWeb, :live_component
 
   alias Vibeflow.Posts
-  alias Vibeflow.Posts.{Like, Comment}
-  alias Vibeflow.Powers
   alias Vibeflow.Socials
-  alias Phoenix.PubSub
   import Ecto.Query
-  import Canada
 
   # Use the app layout
   def layout(_assigns), do: {VibeflowWeb.Layouts, :app}
@@ -264,7 +260,7 @@ defmodule VibeflowWeb.UI.PostComponent do
   end
 
   @impl true
-  def handle_event("select_mention", %{"username" => username}, socket) do
+  def handle_event("select_mention", %{"username" => _username}, socket) do
     # This will be handled by JavaScript to insert the username
     {:noreply, assign(socket, show_mention_modal: false)}
   end
@@ -276,7 +272,7 @@ defmodule VibeflowWeb.UI.PostComponent do
   end
 
   # --- HELPER FUNCTIONS ---
-  defp content_cut(content, length \\ 250) do
+  defp content_cut(content, length) do
     if String.length(content) > length do
       String.slice(content, 0, length) <> "..."
     else

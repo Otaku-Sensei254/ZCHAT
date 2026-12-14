@@ -20,6 +20,11 @@ defmodule Vibeflow.Application do
 
     Logger.info("Mailer adapter=#{inspect(adapter)} brevo_api_key_present?=#{api_key_present?}")
 
+    if Application.get_env(:vibeflow, :auto_migrate_on_boot, false) do
+      Logger.info("Running pending migrations (auto_migrate_on_boot)...")
+      Vibeflow.Release.migrate()
+    end
+
     children = [
       # Start the Telemetry supervisor
       VibeflowWeb.Telemetry,

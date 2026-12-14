@@ -81,7 +81,7 @@ defmodule VibeflowWeb.Chat.ChatSettingsLive do
         end
       else
         # Set global default skin
-        case Accounts.update_user_global_skin(user_id, "") do
+        case Accounts.update_user_message_skin(user_id, "") do
           {:ok, _} ->
             {:noreply,
              socket

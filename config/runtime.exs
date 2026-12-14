@@ -54,11 +54,7 @@ config :vibeflow, VibeflowWeb.Endpoint,
   config :swoosh, :finch_name, Vibeflow.Finch
 end
 
-# If we are in Dev mode but have a Cloud URL, use the Cloud!
-if config_env() == :dev and System.get_env("DATABASE_URL") do
-  config :vibeflow, Vibeflow.Repo,
-    url: System.get_env("DATABASE_URL"),
-    # Neon needs SSL, so we force it here
-    ssl: [verify: :verify_none],
-    pool_size: 10
-end
+# Local development never uses DATABASE_URL: dev always connects to the
+# local Postgres configured in config/dev.exs (zchat_dev on localhost),
+# even if DATABASE_URL happens to be exported in the shell. The env var
+# is only honored in prod (above), e.g. Neon on Gigalixir.

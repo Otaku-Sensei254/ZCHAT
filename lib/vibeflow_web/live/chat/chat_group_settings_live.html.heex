@@ -57,7 +57,7 @@
           <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-6">Group Information</h2>
           
           <%= if @is_admin do %>
-            <.form phx-submit="update_group_info" class="space-y-4">
+            <.form for={%{}} phx-submit="update_group_info" class="space-y-4">
               <div>
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Group Name</label>
                 <input

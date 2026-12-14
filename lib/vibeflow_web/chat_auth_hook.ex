@@ -1,6 +1,5 @@
 defmodule VibeflowWeb.ChatAuthHook do
   import Phoenix.LiveView
-  import Phoenix.Component
   alias Vibeflow.Chat
   use VibeflowWeb, :verified_routes
 

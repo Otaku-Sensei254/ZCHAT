@@ -4,7 +4,7 @@ defmodule Vibeflow.Accounts.UserNotifier do
   alias Vibeflow.Mailer
 
   # Delivers the email using the application mailer.
-  defp deliver(recipient, subject, text_body_content, html_body_content \\ nil) do
+  defp deliver(recipient, subject, text_body_content, html_body_content) do
     require Logger
 
     email =
@@ -37,17 +37,17 @@ defmodule Vibeflow.Accounts.UserNotifier do
       user.email,
       "Welcome to VibeFlow - Confirm your email",
       """
-Hi #{user.username || user.email},
+      Hi #{user.username || user.email},
 
-Welcome to VibeFlow! Please confirm your email address by clicking the link below:
+      Welcome to VibeFlow! Please confirm your email address by clicking the link below:
 
-#{url}
+      #{url}
 
-This link will expire in 7 days.
+      This link will expire in 7 days.
 
-If you didn't create an account with us, please ignore this email.
+      If you didn't create an account with us, please ignore this email.
 
-- The VibeFlow Team
+      - The VibeFlow Team
       """,
       """
       <html>
@@ -69,28 +69,28 @@ If you didn't create an account with us, please ignore this email.
       </body>
       </html>
       """
-    )
-  end
+          )
+        end
 
-  @doc """
-  Deliver instructions to reset a user password.
+        @doc """
+        Deliver instructions to reset a user password.
   """
   def deliver_reset_password_instructions(user, url) do
     deliver(
       user.email,
       "Reset your VibeFlow password",
       """
-Hi #{user.username || user.email},
+      Hi #{user.username || user.email},
 
-We received a request to reset your VibeFlow password. Click the link below to reset it:
+      We received a request to reset your VibeFlow password. Click the link below to reset it:
 
-#{url}
+      #{url}
 
-This link will expire in 24 hours.
+      This link will expire in 24 hours.
 
-If you didn't request this, please ignore this email. Your password will remain unchanged.
+      If you didn't request this, please ignore this email. Your password will remain unchanged.
 
-- The VibeFlow Team
+      - The VibeFlow Team
       """,
       """
       <html>
@@ -112,28 +112,28 @@ If you didn't request this, please ignore this email. Your password will remain 
       </body>
       </html>
       """
-    )
-  end
+          )
+        end
 
-  @doc """
-  Deliver instructions to update a user email.
+        @doc """
+        Deliver instructions to update a user email.
   """
   def deliver_update_email_instructions(user, url) do
     deliver(
       user.email,
       "Confirm your new email address",
       """
-Hi #{user.username || user.email},
+      Hi #{user.username || user.email},
 
-You requested to change your email address on VibeFlow. Click the link below to confirm:
+      You requested to change your email address on VibeFlow. Click the link below to confirm:
 
-#{url}
+      #{url}
 
-This link will expire in 7 days.
+      This link will expire in 7 days.
 
-If you didn't request this change, please ignore this email.
+      If you didn't request this change, please ignore this email.
 
-- The VibeFlow Team
+      - The VibeFlow Team
       """,
       """
       <html>
@@ -155,23 +155,23 @@ If you didn't request this change, please ignore this email.
       </body>
       </html>
       """
-    )
-  end
+          )
+        end
 
-  @doc """
-  Deliver a broadcast email to a single user.
-  Used by the Communications Hub to send announcements to all users.
+        @doc """
+        Deliver a broadcast email to a single user.
+        Used by the Communications Hub to send announcements to all users.
   """
   def deliver_broadcast_email(user, subject, body, sender_name \\ "VibeFlow Team") do
     deliver(
       user.email,
       subject,
       """
-Hi #{user.username || user.email},
+      Hi #{user.username || user.email},
 
-#{body}
+      #{body}
 
-- The #{sender_name} Team
+      - The #{sender_name} Team
       """,
       """
       <html>
@@ -190,6 +190,6 @@ Hi #{user.username || user.email},
       </body>
       </html>
       """
-    )
-  end
-end
+          )
+        end
+      end

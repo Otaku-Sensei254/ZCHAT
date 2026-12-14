@@ -12,8 +12,6 @@ defmodule Vibeflow.Posts.Post do
 
   use Ecto.Schema
   import Ecto.Changeset
-  alias Vibeflow.Posts.SavedPosts
-  alias Vibeflow.Repo
 
   @categories [
     "Tech",
@@ -86,6 +84,7 @@ defmodule Vibeflow.Posts.Post do
     field :media_type, :string, virtual: true
 
     belongs_to :user, Vibeflow.Accounts.User
+    belongs_to :music_track, Vibeflow.Music.MusicTrack
     has_many :reposts, Vibeflow.Posts.Repost, on_delete: :delete_all
     has_many :comments, Vibeflow.Posts.Comment, on_delete: :delete_all
 
@@ -131,8 +130,10 @@ defmodule Vibeflow.Posts.Post do
       :reposts_count,
       :comments_count,
       :status,
-      :content_type
+      :content_type,
+      :music_track_id
     ])
+    |> assoc_constraint(:music_track)
     |> validate_required([:title, :content, :user_id, :media_files])
     |> validate_length(:title, min: 3, max: 200)
     |> validate_length(:content, min: 1, max: 10000)

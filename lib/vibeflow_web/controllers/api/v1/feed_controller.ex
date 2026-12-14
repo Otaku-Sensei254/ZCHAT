@@ -175,6 +175,7 @@ defmodule VibeflowWeb.Api.V1.FeedController do
       content: post.content,
       content_type: post.content_type || "standard",
       media_files: clean_media_files(post.media_files),
+      music_track: VibeflowWeb.Api.V1.PostMusic.music_track_json(post),
       tags: post.tags || [],
       category: post.category,
       view_count: post.view_count,

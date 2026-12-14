@@ -3,7 +3,6 @@ defmodule VibeflowWeb.Waves.ViewWavesLive do
 
   alias Vibeflow.Waves
   alias Vibeflow.Chat
-  alias Vibeflow.Accounts
   @impl true
   def mount(_params, _session, socket) do
     {:ok,

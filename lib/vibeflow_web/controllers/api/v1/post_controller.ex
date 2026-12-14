@@ -226,7 +226,9 @@ defmodule VibeflowWeb.Api.V1.PostController do
       uuid: post.uuid,
       title: post.title,
       content: post.content,
+      content_type: post.content_type || "standard",
       media_files: clean_media_files(post.media_files),
+      music_track: VibeflowWeb.Api.V1.PostMusic.music_track_json(post),
       tags: post.tags || [],
       category: post.category,
       view_count: post.view_count,
@@ -240,13 +242,15 @@ defmodule VibeflowWeb.Api.V1.PostController do
     }
   end
 
-  defp post_detail_json(post, current_user \\ nil) do
+  defp post_detail_json(post, current_user) do
     %{
       id: post.id,
       uuid: post.uuid,
       title: post.title,
       content: post.content,
+      content_type: post.content_type || "standard",
       media_files: clean_media_files(post.media_files),
+      music_track: VibeflowWeb.Api.V1.PostMusic.music_track_json(post),
       tags: post.tags || [],
       category: post.category,
       view_count: post.view_count,

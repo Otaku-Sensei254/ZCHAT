@@ -8,12 +8,6 @@
     <.live_title suffix=" · Vibeflow">
       {assigns[:page_title] || "Vibeflow"}
     </.live_title>
-    <% asset_vsn =
-      if Application.get_env(:vibeflow, VibeflowWeb.Endpoint)[:code_reloader] do
-        "?vsn=" <> Integer.to_string(System.system_time(:second))
-      else
-        ""
-      end %>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

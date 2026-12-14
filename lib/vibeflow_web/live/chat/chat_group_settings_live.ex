@@ -2,7 +2,6 @@ defmodule VibeflowWeb.Chat.ChatGroupSettingsLive do
   use VibeflowWeb, :live_view
 
   alias Vibeflow.Chat
-  alias Vibeflow.Chat.ConversationMember
   alias Vibeflow.Accounts
   alias Vibeflow.Store
 
@@ -84,20 +83,6 @@ defmodule VibeflowWeb.Chat.ChatGroupSettingsLive do
     end
   end
 
-  defp update_conversation_skin(conversation, user_id, skin_name) do
-    # Find the conversation member for this user
-    case Enum.find(conversation.conversation_members, fn m -> m.user_id == user_id end) do
-      nil ->
-        {:error, "User not in conversation"}
-
-      member ->
-        # Update the conversation member's skin preference
-        member
-        |> Ecto.Changeset.change(%{message_skin: skin_name})
-        |> Vibeflow.Repo.update()
-    end
-  end
-
   def handle_event("update_group_info", %{"conversation" => params}, socket) do
     %{conversation: conversation, is_admin: is_admin} = socket.assigns
 
@@ -147,7 +132,7 @@ defmodule VibeflowWeb.Chat.ChatGroupSettingsLive do
   end
 
   def handle_event("add_member", %{"user_id" => user_id}, socket) do
-    %{conversation: conversation, is_admin: is_admin, current_user: current_user} = socket.assigns
+    %{conversation: conversation, is_admin: is_admin} = socket.assigns
 
     if is_admin do
       case Chat.add_user_to_conversation(conversation.id, user_id) do
@@ -215,21 +200,6 @@ defmodule VibeflowWeb.Chat.ChatGroupSettingsLive do
     end
   end
 
-  def handle_event("select_skin", %{"skin" => skin}, socket) do
-    %{current_user: current_user} = socket.assigns
-
-    case Accounts.update_user_message_skin(current_user.id, skin) do
-      {:ok, _updated_user} ->
-        {:noreply,
-         socket
-         |> assign(:selected_skin, skin)
-         |> put_flash(:info, "Message skin updated successfully")}
-
-      {:error, _reason} ->
-        {:noreply, put_flash(socket, :error, "Failed to update message skin")}
-    end
-  end
-
   def handle_event("select_skin_by_index", %{"index" => index}, socket) do
     skin_index = String.to_integer(index)
     available_skins = socket.assigns.available_skins
@@ -257,6 +227,20 @@ defmodule VibeflowWeb.Chat.ChatGroupSettingsLive do
   end
 
   # Handle conversation updates
+  defp update_conversation_skin(conversation, user_id, skin_name) do
+    # Find the conversation member for this user
+    case Enum.find(conversation.conversation_members, fn m -> m.user_id == user_id end) do
+      nil ->
+        {:error, "User not in conversation"}
+
+      member ->
+        # Update the conversation member's skin preference
+        member
+        |> Ecto.Changeset.change(%{message_skin: skin_name})
+        |> Vibeflow.Repo.update()
+    end
+  end
+
   def handle_info({:conversation_updated, conversation}, socket) do
     {:noreply, assign(socket, :conversation, conversation)}
   end
@@ -353,13 +337,6 @@ defmodule VibeflowWeb.Chat.ChatGroupSettingsLive do
     end)
   end
 
-  defp extract_filename(url) when is_binary(url) do
-    url
-    |> String.split("/")
-    |> List.last()
-    |> URI.decode()
-  end
-  defp extract_filename(_), do: "Unknown"
 
   defp extract_links_from_text(text) do
     Regex.scan(~r/https?:\/\/[^\s]+/, text)
@@ -379,43 +356,13 @@ defmodule VibeflowWeb.Chat.ChatGroupSettingsLive do
   end
 
   # Carousel helper functions
-  defp get_tab_index(tab) do
-    case tab do
-      :info -> 0
-      :members -> 1
-      :media -> 2
-      :docs -> 3
-      :links -> 4
-      :skins -> 5
-      _ -> 0
-    end
-  end
 
-  defp get_tab_by_index(index) do
-    case index do
-      0 -> :info
-      1 -> :members
-      2 -> :media
-      3 -> :docs
-      4 -> :links
-      5 -> :skins
-      _ -> :info
-    end
-  end
 
-  defp get_carousel_offset(tab) do
-    index = get_tab_index(tab)
-    "#{-index * 100}%"
-  end
 
   defp get_skin_index(selected_skin, available_skins) do
     Enum.find_index(available_skins, fn skin -> skin["id"] == selected_skin end) || 0
   end
 
-  defp get_skin_carousel_offset(selected_skin, available_skins) do
-    index = get_skin_index(selected_skin, available_skins)
-    "#{-index * 100}%"
-  end
 
   # Media file helper functions
   defp determine_media_type(media_file) when is_map(media_file) do

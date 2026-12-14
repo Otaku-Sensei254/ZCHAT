@@ -330,7 +330,7 @@ defmodule VibeflowWeb.Api.V1.ChatController do
     }
   end
 
-  defp message_json(msg, other_last_read \\ nil, current_user_id \\ nil) do
+  defp message_json(msg, other_last_read, current_user_id) do
     media = msg.media_files || []
 
     is_bottle = msg.is_bottle
@@ -374,6 +374,7 @@ defmodule VibeflowWeb.Api.V1.ChatController do
           uuid: post.uuid,
           content: post.content,
           media_files: post.media_files,
+          music_track: VibeflowWeb.Api.V1.PostMusic.music_track_json(post),
           first_media: first_media,
           user: %{
             id: post_user.id,

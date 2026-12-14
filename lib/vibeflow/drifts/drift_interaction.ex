@@ -2,7 +2,6 @@ defmodule Vibeflow.Drifts.DriftInteraction do
   import Ecto.Changeset
 
   use Ecto.Schema
-  alias Vibeflow.Repo
 
   @valid_types ~w[reaction reply view share]
 

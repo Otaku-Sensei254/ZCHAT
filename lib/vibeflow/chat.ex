@@ -4,7 +4,6 @@ defmodule Vibeflow.Chat do
   alias Vibeflow.Chat.{Message, Conversation, ConversationMember}
   alias Vibeflow.Accounts.User
   alias Vibeflow.Notifications
-  alias Vibeflow.Posts
   # --- CONVERSATIONS ---
 
   def get_conversation_by_uuid!(uuid) do
@@ -150,7 +149,7 @@ defmodule Vibeflow.Chat do
     |> Repo.all()
   end
 #get user group chats
-def get_my_group_chats(user_id, conversation) do
+def get_my_group_chats(user_id, _conversation) do
   from(c in Conversation,
     where: c.type == "group",
     join: cm in assoc(c, :conversation_members),

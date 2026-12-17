@@ -327,7 +327,7 @@ defmodule Vibeflow.Accounts.UserNotifier do
     end
   end
 
-  defp personalize_broadcast_tokens(text, user_name, user_email, sender_name, opts \\ []) do
+  defp personalize_broadcast_tokens(text, user_name, user_email, sender_name, title, opts \\ []) do
     escape? = Keyword.get(opts, :escape?, false)
     today_label = Calendar.strftime(Date.utc_today(), "%b %-d, %Y")
 
@@ -338,6 +338,8 @@ defmodule Vibeflow.Accounts.UserNotifier do
       {"{email}", user_email},
       {"{{date}}", today_label},
       {"{date}", today_label},
+      {"{{title}}", title},
+      {"{title}", title},
       {"{{sender_name}}", sender_name},
       {"{sender_name}", sender_name}
     ]
@@ -469,12 +471,12 @@ defmodule Vibeflow.Accounts.UserNotifier do
     clean_sender = normalize_sender_name(sender_name)
 
     personalized_subject =
-      personalize_broadcast_tokens(subject, recipient_name, recipient_email, clean_sender)
+      personalize_broadcast_tokens(subject, recipient_name, recipient_email, clean_sender, subject)
 
     {html, plain_text} =
       if preformatted_html?(body) do
         personalized_fragment =
-          personalize_broadcast_tokens(body, recipient_name, recipient_email, clean_sender,
+          personalize_broadcast_tokens(body, recipient_name, recipient_email, clean_sender, subject,
             escape?: true
           )
 
@@ -488,7 +490,7 @@ defmodule Vibeflow.Accounts.UserNotifier do
         {full_doc, html_to_plain_text(personalized_fragment)}
       else
         personalized_body =
-          personalize_broadcast_tokens(body, recipient_name, recipient_email, clean_sender)
+          personalize_broadcast_tokens(body, recipient_name, recipient_email, clean_sender, subject)
 
         doc =
           build_broadcast_html(

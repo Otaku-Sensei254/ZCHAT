@@ -102,6 +102,7 @@ defmodule VibeflowWeb.Router do
     post "/posts/:uuid/like", PostController, :like
     post "/posts/:uuid/repost", PostController, :repost
     post "/posts/:uuid/save", PostController, :save
+    post "/posts/:uuid/share", PostController, :share
     post "/posts/:uuid/comments", PostController, :create_comment
     delete "/comments/:comment_id", PostController, :delete_comment
     put "/comments/:comment_id", PostController, :update_comment

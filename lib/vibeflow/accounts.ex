@@ -942,7 +942,11 @@ defmodule Vibeflow.Accounts do
       )
       |> Repo.all()
 
-    sender_name = sender || "VibeFlow Team"
+    sender_name =
+      case String.trim(to_string(sender || "")) do
+        "" -> "VibeFlow Team"
+        name -> name
+      end
 
     results =
       Enum.map(users, fn user ->

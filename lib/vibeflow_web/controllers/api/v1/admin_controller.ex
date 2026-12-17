@@ -181,7 +181,12 @@ defmodule VibeflowWeb.Api.V1.AdminController do
   def broadcast_email(conn, params) do
     subject = params["subject"]
     body = params["body"]
-    sender_name = params["sender_name"] || "VibeFlow Team"
+
+    sender_name =
+      case String.trim(to_string(params["sender_name"] || "")) do
+        "" -> "VibeFlow Team"
+        name -> name
+      end
 
     if String.trim(subject || "") == "" or String.trim(body || "") == "" do
       conn
